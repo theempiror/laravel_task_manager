@@ -37,7 +37,9 @@ class TaskController extends Controller
     {
         try {
             DB::transaction(function () use ($request) {
-                Task::create($request->validated());
+                $task = Task::make($request->validated());
+                $task->user()->associate(Auth::user());
+                $task->save();
             });
 
             return response()->redirectTo(route('dashboard'));
