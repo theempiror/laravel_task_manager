@@ -8,7 +8,7 @@ use App\Models\Category;
 use App\Models\Task;
 use App\Http\Controllers\Controller;
 use Exception;
-use Illuminate\Container\Attributes\Auth;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -27,13 +27,16 @@ class TaskApiController extends Controller
      * Store a newly created resource in storage.
      */
     public function store(StoreTaskRequest $request)
-    {
+    {   
+        $task = null;
         try {
             DB::transaction(function () use ($request) {
-                Task::create($request->validated());
+                $task = Task::make($request->validated());
+                $task->user()->associate(Auth::user());
+                $task->save();
             });
 
-            return response()->json(['message' => 'Task created successfully', 'success' => true], 201);
+            return response()->json(['message' => 'Task created successfully', 'success' => true, 'task' => $task], 201);
         } catch (Exception $e) {
             return response()->json(['message' => 'Task creation failed', 'success' => false], 500);
         }
@@ -59,7 +62,7 @@ class TaskApiController extends Controller
                 $task->update($request->validated());
             });
 
-            return response()->json(['message' => 'Task updated successfully', 'success' => true], 200);
+            return response()->json(['message' => 'Task updated successfully', 'success' => true, $task], 200);
         } catch (Exception $e) {
             return response()->json(['message' => 'Task update failed', 'success' => false], 500);
         }
@@ -76,7 +79,7 @@ class TaskApiController extends Controller
                 $task->delete();
             });
 
-            return response()->json(['message' => 'Task deleted successfully', 'success' => true], 200);
+            return response()->json(['message' => 'Task deleted successfully', 'success' => true, 'task' => $task], 200);
         } catch (Exception $e) {
             return response()->json(['message' => 'Task deletion failed', 'success' => false], 500);
         }
